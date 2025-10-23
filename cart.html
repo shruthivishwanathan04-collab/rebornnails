@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Cart - RebornNails</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .cart-item { display:flex; align-items:center; margin:15px 0; border-bottom:1px solid #ddd; padding-bottom:10px;}
+  .cart-item img { width:80px; height:80px; object-fit:cover; border-radius:10px; margin-right:15px;}
+  .cart-item h4 { margin:0 10px 0 0; color:#d63384;}
+  .cart-item p { margin:0 10px 0 0; }
+  .cart-item button { background:#ff66a3;color:white;border:none;border-radius:8px;padding:5px 10px; cursor:pointer;}
+  .cart-item button:hover { background:#ff3385;}
+  .checkout-form { margin-top:20px; display:none; }
+  .checkout-form label { display:block; margin:5px 0; font-weight:600; }
+  .checkout-form input, .checkout-form select, .checkout-form textarea { width:100%; padding:6px; margin-bottom:10px; border-radius:5px; border:1px solid #ccc; }
+  .payment-options button { margin-right:10px; margin-top:10px; padding:8px 15px; border:none; border-radius:8px; cursor:pointer; background:#ff66a3; color:white; font-weight:600;}
+  .payment-options button:hover { background:#ff3385; }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="brand">💅 RebornNails</div>
+  <nav class="main-nav">
+    <a href="index.html">Home</a>
+    <a href="collections.html">Collections</a>
+    <a href="raw.html">Raw Materials</a>
+    <a href="about.html"> About Us</a>
+    <a href="admin.html">Admin</a>
+    <a href="favorites.html">❤️ Favorites </a>
+
+  </nav>
+</header>
+
+<main class="container">
+  <h1>Your Cart</h1>
+  <div id="cart-items"></div>
+  <h3>Total: ₹<span id="cart-total">0</span></h3>
+  <button id="checkoutBtn">Checkout</button>
+
+  <div class="checkout-form" id="checkoutForm">
+    <h2>Enter Your Details</h2>
+    <label>Name</label>
+    <input type="text" id="custName" required>
+    <label>Phone Number</label>
+    <input type="text" id="custPhone" required>
+    <label>Door No / Street</label>
+    <input type="text" id="custStreet" required>
+    <label>Landmark</label>
+    <input type="text" id="custLandmark">
+    <label>City</label>
+    <input type="text" id="custCity" required>
+    <label>District</label>
+    <input type="text" id="custDistrict" required>
+    <label>State</label>
+    <input type="text" id="custState" required>
+    <label>Pincode</label>
+    <input type="text" id="custPincode" required>
+    <label>Country</label>
+    <input type="text" id="custCountry" required>
+
+    <h3>Choose Payment Method</h3>
+    <div class="payment-options">
+      <button onclick="payWithGPay()">Google Pay</button>
+      <button onclick="payWithPaytm()">Paytm</button>
+      <button onclick="payCOD()">Cash on Delivery</button>
+    </div>
+  </div>
+</main>
+
+<script>
+const cartContainer = document.getElementById("cart-items");
+const cart = JSON.parse(localStorage.getItem("cart") || "[]");
+let total = 0;
+cartContainer.innerHTML = "";
+
+cart.forEach((item, index) => {
+  total += parseFloat(item.offer);
+  const div = document.createElement("div");
+  div.className = "cart-item";
+  div.innerHTML = `
+    <img src="${item.image}" alt="${item.name}">
+    <h4>${item.name}</h4>
+    <p>₹${item.offer}</p>
+    <button onclick="removeFromCart(${index})">Remove</button>
+  `;
+  cartContainer.appendChild(div);
+});
+document.getElementById("cart-total").innerText = total;
+
+function removeFromCart(index) {
+  cart.splice(index,1);
+  localStorage.setItem("cart", JSON.stringify(cart));
+  location.reload();
+}
+
+// Show checkout form
+document.getElementById("checkoutBtn").addEventListener("click", ()=>{
+  if(cart.length === 0) {
+    alert("Your cart is empty!");
+    return;
+  }
+  document.getElementById("checkoutForm").style.display = "block";
+});
+
+// Payment functions
+function validateDetails() {
+  const name = document.getElementById("custName").value.trim();
+  const phone = document.getElementById("custPhone").value.trim();
+  const street = document.getElementById("custStreet").value.trim();
+  const city = document.getElementById("custCity").value.trim();
+  const district = document.getElementById("custDistrict").value.trim();
+  const state = document.getElementById("custState").value.trim();
+  const pincode = document.getElementById("custPincode").value.trim();
+  const country = document.getElementById("custCountry").value.trim();
+
+  if(!name || !phone || !street || !city || !district || !state || !pincode || !country) {
+    alert("Please fill all required fields!");
+    return false;
+  }
+  return true;
+}
+
+function saveOrder(paymentMethod) {
+  if(!validateDetails()) return;
+
+  const order = {
+    customer: {
+      name: document.getElementById("custName").value,
+      phone: document.getElementById("custPhone").value,
+      street: document.getElementById("custStreet").value,
+      landmark: document.getElementById("custLandmark").value,
+      city: document.getElementById("custCity").value,
+      district: document.getElementById("custDistrict").value,
+      state: document.getElementById("custState").value,
+      pincode: document.getElementById("custPincode").value,
+      country: document.getElementById("custCountry").value
+    },
+    cart: cart,
+    total: total,
+    paymentMethod: paymentMethod,
+    time: new Date().toLocaleString()
+  };
+
+  let allOrders = JSON.parse(localStorage.getItem("orders") || "[]");
+  allOrders.push(order);
+  localStorage.setItem("orders", JSON.stringify(allOrders));
+}
+
+// Google Pay
+function payWithGPay() {
+  if(!validateDetails()) return;
+  saveOrder("Google Pay");
+  const gpayUpi = "shruthivishwanathan04@okicici";
+  const url = `upi://pay?pa=${gpayUpi}&pn=RebornNails&am=${total}&cu=INR&tn=Order Payment`;
+  window.location.href = url;
+  alert("✅ Order placed successfully! Check your UPI app to complete payment.");
+  localStorage.setItem("cart", JSON.stringify([]));
+}
+
+// Paytm
+function payWithPaytm() {
+  if(!validateDetails()) return;
+  saveOrder("Paytm");
+  const paytmUpi = "9150992900@ptsbi";
+  const url = `upi://pay?pa=${paytmUpi}&pn=RebornNails&am=${total}&cu=INR&tn=Order Payment`;
+  window.location.href = url;
+  alert("✅ Order placed successfully! Check your Paytm app to complete payment.");
+  localStorage.setItem("cart", JSON.stringify([]));
+}
+
+// Cash on Delivery
+function payCOD() {
+  if(!validateDetails()) return;
+  saveOrder("Cash on Delivery");
+  alert("✅ Order placed successfully! You chose Cash on Delivery.");
+  localStorage.setItem("cart", JSON.stringify([]));
+  location.reload();
+}
+</script>
+
+</body>
+</html>
+
+

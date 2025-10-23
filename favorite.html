@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Favorites - RebornNails</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>💅 Reborn Nails - Favorites</h1>
+  <nav>
+    <a href="index.html">🏠 Home</a>
+    <a href="collections.html">💖 Collections</a>
+    <a href="raw.html">🌸 Raw Material</a>
+    <a href="favorites.html">❤️ Favorites</a>
+    <a href="cart.html">🛒 Cart (<span id="cart-count">0</span>)</a>
+    <a href="about.html">ℹ️ About Us</a>
+  </nav>
+</header>
+
+<div class="container">
+  <h2 class="section-title">Your Favorites</h2>
+  <div id="favGrid" class="product-container"></div>
+</div>
+
+<script>
+function safeId(n){ return String(n||'').replace(/[^a-z0-9]/gi,'_'); }
+function updateCounts(){ document.getElementById('cart-count').innerText = JSON.parse(localStorage.getItem('cart')||'[]').length; }
+updateCounts();
+
+const fav = JSON.parse(localStorage.getItem('favorites')||'[]');
+const grid = document.getElementById('favGrid');
+if(fav.length===0) grid.innerHTML = '<div class="notice">No favorites yet.</div>';
+else grid.innerHTML = fav.map(p=>{
+  const id = safeId(p.name);
+  return `<div class="product-card">
+    <img src="${p.image}" alt="${p.name}">
+    <h3>${p.name}</h3>
+    <p>${p.desc||''}</p>
+    <p class="price">${p.actual?`<s>₹${p.actual}</s>`:''}<strong>₹${p.offer||''}</strong></p>
+    <div>
+      <button class="btn" onclick="addToCartFav('${id}')">🛒 Add to Cart</button>
+      <button class="btn" onclick="removeFav('${id}')">🗑 Remove</button>
+    </div>
+  </div>`;
+}).join('');
+
+function addToCartFav(id){
+  const p = fav.find(x=>safeId(x.name)===id); if(!p) return;
+  const cart = JSON.parse(localStorage.getItem('cart')||'[]');
+  cart.push({...p, quantity:1});
+  localStorage.setItem('cart', JSON.stringify(cart));
+  updateCounts();
+  alert('Added to cart');
+}
+function removeFav(id){
+  let arr = JSON.parse(localStorage.getItem('favorites')||'[]');
+  arr = arr.filter(x=>safeId(x.name)!==id);
+  localStorage.setItem('favorites', JSON.stringify(arr));
+  location.reload();
+}
+</script>
+
+<footer>© 2025 RebornNails</footer>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Raw Materials - Reborn Nails</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>💅 Reborn Nails - Raw Materials</h1>
+  <nav>
+    <a href="index.html">🏠 Home</a>
+    <a href="collections.html">💖 Collections</a>
+    <a href="raw.html">🌸 Raw Material</a>
+    <a href="favorites.html">❤️ Favorites</a>
+    <a href="cart.html">🛒 Cart (<span id="cart-count">0</span>)</a>
+    <a href="about.html">ℹ️ About Us</a>
+  </nav>
+</header>
+
+<div class="container">
+  <h2 class="section-title">Raw Materials & Supplies</h2>
+  <div id="rawContainer" class="product-container"></div>
+</div>
+
+<div id="loginPopup">
+  <div class="login-box">
+    <h3>Sign in to continue</h3>
+    <input id="loginName" type="text" placeholder="Your name">
+    <input id="loginPhone" type="tel" placeholder="Phone number">
+    <div style="margin-top:8px;">
+      <button class="btn" id="loginSaveBtn">Save & Continue</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function safeId(name){ return String(name||'').replace(/[^a-z0-9]/gi,'_'); }
+function getProducts(){ return JSON.parse(localStorage.getItem('rebornProducts')||'[]'); }
+function updateCounts(){ document.getElementById('cart-count').innerText = JSON.parse(localStorage.getItem('cart')||'[]').length; }
+updateCounts();
+
+// login
+document.getElementById('loginSaveBtn').addEventListener('click', ()=>{
+  const n = document.getElementById('loginName').value.trim();
+  const p = document.getElementById('loginPhone').value.trim();
+  if(!n||!p){ alert('Enter name & phone'); return; }
+  localStorage.setItem('loggedUser', JSON.stringify({name:n, phone:p, time:new Date().toLocaleString()}));
+  const customers = JSON.parse(localStorage.getItem('rebornCustomers')||'[]');
+  if(!customers.some(c=>c.phone===p)){ customers.push({name:n, phone:p, time:new Date().toLocaleString()}); localStorage.setItem('rebornCustomers', JSON.stringify(customers)); }
+  document.getElementById('loginPopup').style.display='none';
+  alert('Welcome ' + n);
+  updateCounts();
+  if(typeof pendingAction === 'function'){ pendingAction(); pendingAction=null; }
+});
+
+let pendingAction = null;
+function requireLoginThen(fn){ if(!localStorage.getItem('loggedUser')){ pendingAction=fn; document.getElementById('loginPopup').style.display='flex'; } else fn(); }
+
+const container = document.getElementById('rawContainer');
+const raw = getProducts().filter(p=>p.mainSection==='raw');
+if(raw.length===0) container.innerHTML = '<div class="notice">No raw materials yet. Add in Admin with mainSection: "raw".</div>';
+else container.innerHTML = raw.map(p=>{
+  const id = safeId(p.name);
+  return `<div class="product-card" data-id="${id}">
+    <img src="${p.image}" alt="${p.name}">
+    <h3 title="${p.name}">${p.name}</h3>
+    <p class="desc">${p.desc||''}</p>
+    <p class="price">${p.actual?`<s>₹${p.actual}</s>`:''}<strong>₹${p.offer||''}</strong></p>
+    <label>Quantity:
+      <select id="qty-${id}">${[...Array(10)].map((_,i)=>`<option value="${i+1}">${i+1}</option>`).join('')}</select>
+    </label>
+    <div style="margin-top:8px;">
+      <button class="btn" onclick="requireLoginThen(()=>addToCart('${id}'))">🛒 Add to Cart</button>
+      <button class="btn" onclick="requireLoginThen(()=>buyNow('${id}'))">💳 Buy Now</button>
+      <button class="btn" onclick="requireLoginThen(()=>addToFav('${id}'))">❤️ Favorite</button>
+    </div>
+  </div>`;
+}).join('');
+
+function findById(id){ return getProducts().find(p=>safeId(p.name)===id); }
+function addToCart(id){ const p=findById(id); if(!p) return alert('Not found'); const qty=parseInt(document.getElementById('qty-'+id).value||'1'); const cart=JSON.parse(localStorage.getItem('cart')||'[]'); cart.push({...p,quantity:qty}); localStorage.setItem('cart',JSON.stringify(cart)); updateCounts(); alert(`🛒 ${qty} x ${p.name} added`); }
+function buyNow(id){ const p=findById(id); if(!p) return alert('Not found'); const qty=parseInt(document.getElementById('qty-'+id).value||'1'); localStorage.setItem('buyNowProduct', JSON.stringify({...p, quantity: qty})); window.location.href='checkout.html'; }
+function addToFav(id){ const p=findById(id); if(!p) return alert('Not found'); const fav=JSON.parse(localStorage.getItem('favorites')||'[]'); if(!fav.some(f=>f.name===p.name)){ fav.push(p); localStorage.setItem('favorites', JSON.stringify(fav)); alert('❤️ Added to favorites'); } else alert('Already in favorites'); updateCounts(); }
+</script>
+
+<footer>© 2025 RebornNails</footer>
+</body>
+</html>

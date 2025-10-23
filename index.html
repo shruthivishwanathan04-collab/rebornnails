@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Reborn Nails - Home</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <h1>💅 Reborn Nails</h1>
+  <nav>
+    <a href="index.html">🏠 Home</a>
+    <a href="collections.html">💖 Collections</a>
+    <a href="raw.html">🌸 Raw Material</a>
+    <a href="favorites.html">❤️ Favorites</a>
+    <a href="cart.html">🛒 Cart (<span id="cart-count">0</span>)</a>
+    <a href="about.html">ℹ️ About Us</a>
+  </nav>
+</header>
+
+<section class="hero container">
+  <h2 style="color:var(--accent); margin:0;">Welcome to Reborn Nails — Press-on nails, sets & raw supplies</h2>
+  <p style="color:var(--muted); margin-top:8px;">Hand-picked collections. Only what you post in Admin will appear here.</p>
+</section>
+
+<div class="container">
+  <div class="section-title">Trending of the Week</div>
+  <div id="trendingContainer" class="product-container"></div>
+
+  <div class="section-title">Most Sold</div>
+  <div id="mostSoldContainer" class="product-container"></div>
+
+  <div class="section-title">New Collections</div>
+  <div id="newCollectionsContainer" class="product-container"></div>
+</div>
+
+<!-- login popup -->
+<div id="loginPopup">
+  <div class="login-box">
+    <h3>Sign in to continue</h3>
+    <input id="loginName" type="text" placeholder="Your name">
+    <input id="loginPhone" type="tel" placeholder="Phone number">
+    <div style="margin-top:8px;">
+      <button class="btn" id="loginSaveBtn">Save & Continue</button>
+    </div>
+    <p style="font-size:.9rem;color:var(--muted); margin-top:8px;">This stores your name & phone so you can place orders. OTP simulation not required here.</p>
+  </div>
+</div>
+
+<script>
+function safeId(name){ return String(name||'').replace(/[^a-z0-9]/gi,'_'); }
+function getProducts(){ return JSON.parse(localStorage.getItem('rebornProducts')||'[]'); }
+function updateCounts(){ document.getElementById('cart-count').innerText = JSON.parse(localStorage.getItem('cart')||'[]').length; }
+updateCounts();
+
+// login popup
+const loginPopup = document.getElementById('loginPopup');
+const loginSaveBtn = document.getElementById('loginSaveBtn');
+let pendingAction = null;
+loginSaveBtn.addEventListener('click', () => {
+  const name = document.getElementById('loginName').value.trim();
+  const phone = document.getElementById('loginPhone').value.trim();
+  if(!name || !phone){ alert('Enter name and phone'); return; }
+  const user = { name, phone, time: new Date().toLocaleString() };
+  localStorage.setItem('loggedUser', JSON.stringify(user));
+  const customers = JSON.parse(localStorage.getItem('rebornCustomers')||'[]');
+  if(!customers.some(c => c.phone === phone)){ customers.push(user); localStorage.setItem('rebornCustomers', JSON.stringify(customers)); }
+  loginPopup.style.display = 'none';
+  alert('Welcome ' + name);
+  updateCounts();
+  if(typeof pendingAction === 'function'){ pendingAction(); pendingAction = null; }
+});
+function requireLoginThen(fn){ if(!localStorage.getItem('loggedUser')){ pendingAction = fn; loginPopup.style.display='flex'; } else fn(); }
+
+// render cards
+function createCardHTML(p){
+  const id = safeId(p.name);
+  const desc = p.desc || '';
+  const image = p.images && p.images[0] ? p.images[0] : '';
+  const sizes = p.sizes && p.sizes.length ? p.sizes.join(', ') : 'Free Size';
+  return `<div class="product-card" data-safeid="${id}">
+    <img src="${image}" alt="${p.name}">
+    <div>
+      <h3 title="${p.name}">${p.name}</h3>
+      <p class="desc">${desc}</p>
+      <p>Sizes: ${sizes}</p>
+      <p class="price">${p.actual ? `<s>₹${p.actual}</s>` : ''} <strong>₹${p.offer||''}</strong></p>
+      <label>Quantity:
+        <select id="qty-${id}">${[...Array(10)].map((_,i)=>`<option value="${i+1}">${i+1}</option>`).join('')}</select>
+      </label>
+    </div>
+    <div style="margin-top:8px;">
+      <button class="btn" onclick="requireLoginThen(()=>addToCartFromId('${id}'))">🛒 Add to Cart</button>
+      <button class="btn" onclick="requireLoginThen(()=>buyNowFromId('${id}'))">💳 Buy Now</button>
+      <button class="btn" onclick="requireLoginThen(()=>addToFavoritesFromId('${id}'))">❤️ Favorite</button>
+    </div>
+  </div>`;
+}
+
+function findBySafeId(id){ return getProducts().find(p=>safeId(p.name)===id); }
+
+function renderHome(){
+  const all = getProducts();
+  const trending = all.filter(p=>p.mainSection==='home' && p.subCategory==='trending_of_the_week');
+  const most = all.filter(p=>p.mainSection==='home' && p.subCategory==='most_sold');
+  const news = all.filter(p=>p.mainSection==='home' && p.subCategory==='new_collections');
+
+  document.getElementById('trendingContainer').innerHTML = trending.map(createCardHTML).join('') || '<div class="notice">No trending products yet.</div>';
+  document.getElementById('mostSoldContainer').innerHTML = most.map(createCardHTML).join('') || '<div class="notice">No most sold yet.</div>';
+  document.getElementById('newCollectionsContainer').innerHTML = news.map(createCardHTML).join('') || '<div class="notice">No new collections yet.</div>';
+}
+renderHome();
+
+// actions
+function addToCartFromId(id){
+  const p = findBySafeId(id); if(!p){ alert('Product not found'); return; }
+  const qty = parseInt(document.getElementById('qty-'+id).value||'1');
+  const cart = JSON.parse(localStorage.getItem('cart')||'[]');
+  cart.push({...p, quantity: qty});
+  localStorage.setItem('cart', JSON.stringify(cart));
+  updateCounts();
+  alert(`🛒 ${qty} x ${p.name} added to cart`);
+}
+function buyNowFromId(id){
+  const p = findBySafeId(id); if(!p){ alert('Product not found'); return; }
+  const qty = parseInt(document.getElementById('qty-'+id).value||'1');
+  localStorage.setItem('buyNowProduct', JSON.stringify({...p, quantity: qty}));
+  window.location.href = 'checkout.html';
+}
+function addToFavoritesFromId(id){
+  const p = findBySafeId(id); if(!p){ alert('Product not found'); return; }
+  const fav = JSON.parse(localStorage.getItem('favorites')||'[]');
+  if(!fav.some(f=>f.name===p.name)){ fav.push(p); localStorage.setItem('favorites', JSON.stringify(fav)); alert('❤️ Added to favorites'); }
+  else alert('Already in favorites');
+  updateCounts();
+}
+</script>
+
+<footer>© 2025 RebornNails</footer>
+</body>
+</html>

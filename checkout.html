@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Reborn Nails - Checkout</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+<style>
+  body {
+    font-family: 'Poppins', sans-serif;
+    background-color: #fff0f6;
+    color: #333;
+    margin: 0;
+    padding: 0;
+  }
+  header {
+    background:#ffb6c1;
+    color:white;
+    padding: 12px 0;
+    text-align:center;
+    box-shadow:0 2px 5px rgba(0,0,0,0.1);
+  }
+  header h1 { margin:0; font-size:28px;}
+  nav { margin-top:10px; }
+  nav a { color:white; text-decoration:none; margin:0 12px; font-weight:600; }
+  nav a:hover { text-decoration:underline; }
+  .checkout-container {
+    max-width: 600px;
+    margin: 30px auto;
+    background:white;
+    padding: 20px;
+    border-radius:12px;
+    box-shadow:0 4px 15px rgba(0,0,0,0.1);
+  }
+  h2 { text-align:center; color:#d63384; }
+  label { display:block; margin:12px 0 5px; font-weight:600; }
+  input, select { width:100%; padding:8px; border-radius:6px; border:1px solid #ccc; margin-bottom:10px; }
+  .payment-options label { display:inline-block; margin-right:10px; font-weight:500; }
+  button { background:#ff66a3; color:white; padding:10px 15px; border:none; border-radius:8px; cursor:pointer; font-weight:600; transition:0.3s; }
+  button:hover { background:#ff3385; }
+  #upiQRCode { display:block; margin:20px auto; }
+  .product-summary { margin-bottom:15px; padding:10px; background:#ffe6f0; border-radius:8px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>💅 Reborn Nails</h1>
+</header>
+
+<div class="checkout-container">
+  <h2>Checkout</h2>
+  <div class="product-summary" id="productSummary"></div>
+
+  <label>Name:</label>
+  <input type="text" id="name" placeholder="Enter your name">
+
+  <label>Phone Number:</label>
+  <input type="number" id="phone" placeholder="Enter your phone number">
+
+  <label>Address:</label>
+  <input type="text" id="address" placeholder="Street, City">
+
+  <label>Pincode:</label>
+  <input type="number" id="pincode" placeholder="Enter your pincode">
+
+  <label>Payment Method:</label>
+  <div class="payment-options">
+    <label><input type="radio" name="payment" value="upiGPay"> Google Pay</label>
+    <label><input type="radio" name="payment" value="upiPaytm"> Paytm</label>
+    <label><input type="radio" name="payment" value="cod" id="codOption"> Cash on Delivery</label>
+  </div>
+
+  <canvas id="upiQRCode"></canvas>
+
+  <button onclick="confirmOrder()">Confirm Order</button>
+</div>
+
+<script>
+const buyNowProduct = JSON.parse(localStorage.getItem("buyNowProduct") || "{}");
+const adminSettings = JSON.parse(localStorage.getItem("rebornAdminSettings") || "{}"); // contains COD allowed flag
+const productSummary = document.getElementById("productSummary");
+const upiCanvas = document.getElementById("upiQRCode");
+
+if(buyNowProduct.name){
+    productSummary.innerHTML = `<strong>Product:</strong> ${buyNowProduct.name}<br>
+                                <strong>Quantity:</strong> ${buyNowProduct.quantity}<br>
+                                <strong>Total:</strong> ₹${buyNowProduct.offer * buyNowProduct.quantity}`;
+} else {
+    productSummary.innerHTML = "No product selected!";
+}
+
+const codOption = document.getElementById("codOption");
+if(adminSettings.allowCOD === false){
+    codOption.disabled = true;
+    codOption.nextSibling.textContent += " (Not available)";
+}
+
+document.querySelectorAll('input[name="payment"]').forEach(el => {
+    el.addEventListener('change', generateQRCode);
+});
+
+function generateQRCode(){
+    const paymentMethod = document.querySelector('input[name="payment"]:checked').value;
+    upiCanvas.style.display = (paymentMethod === "cod") ? "none" : "block";
+
+    if(paymentMethod === "upiGPay" || paymentMethod === "upiPaytm"){
+        let upiID = (paymentMethod === "upiGPay") ? "shruthivishwanathan04@okicici" : "9150992900@ptsbi";
+        let amount = buyNowProduct.offer * buyNowProduct.quantity;
+        const qr = new QRious({
+            element: upiCanvas,
+            value: `upi://pay?pa=${upiID}&pn=Reborn Nails&am=${amount}&cu=INR`,
+            size: 200
+        });
+    }
+}
+
+function confirmOrder(){
+    const name = document.getElementById("name").value.trim();
+    const phone = document.getElementById("phone").value.trim();
+    const address = document.getElementById("address").value.trim();
+    const pincode = document.getElementById("pincode").value.trim();
+    const paymentMethod = document.querySelector('input[name="payment"]:checked')?.value;
+
+    if(!buyNowProduct.name){
+        alert("No product selected!");
+        return;
+    }
+    if(!name || !phone || !address || !pincode || !paymentMethod){
+        alert("Please fill all fields and select payment method!");
+        return;
+    }
+
+    if(paymentMethod === "cod"){
+        alert(`✅ Order Confirmed for ${buyNowProduct.name} with Cash on Delivery!`);
+        localStorage.removeItem("buyNowProduct");
+        window.location.href = "index.html";
+    } else {
+        alert(`📱 Scan QR code in your UPI app to pay ₹${buyNowProduct.offer * buyNowProduct.quantity}. After payment, your order will be confirmed.`);
+        // Optional: In real app, integrate UPI payment callback to verify payment
+    }
+}
+</script>
+
+</body>
+</html>

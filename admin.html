@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Admin Panel - Reborn Nails</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    body { font-family: 'Poppins', sans-serif; background:#fff0f6; margin:0; padding:0; }
+    h1 { text-align:center; color:#d63384; margin-top:20px; }
+    .admin-section, .orders-section, .customers-section {
+      margin:20px; padding:15px; border:1px solid #ccc; border-radius:10px; background:#fff0f5;
+    }
+    .admin-section label, .admin-section input, .admin-section select, .admin-section textarea {
+      display:block; margin:8px 0;
+    }
+    .order-card, .customer-card { border-bottom:1px solid #ddd; padding:10px 0; }
+    .order-card h4 { margin:5px 0; color:#d63384; }
+    .order-card p, .customer-card p { margin:2px 0; }
+    .filter-btns button { margin-right:10px; margin-top:10px; padding:5px 10px; border:none; border-radius:5px; background:#ff66a3; color:white; cursor:pointer;}
+    .filter-btns button:hover { background:#ff3385; }
+    .buttons button { margin-right:10px; margin-top:10px; padding:5px 10px; border:none; border-radius:5px; background:#ff66a3; color:white; cursor:pointer;}
+    .buttons button:hover { background:#ff3385; }
+    .preview-box img { width:100px; height:100px; object-fit:cover; margin:5px; border-radius:8px; }
+  </style>
+</head>
+<body class="admin-page">
+  <h1>💅 Reborn Nails Admin Panel</h1>
+
+  <!-- Product Section -->
+  <div class="admin-section">
+    <h2>Add or edit your products</h2>
+    <label>Product Name:</label>
+    <input type="text" id="productName" placeholder="Enter product name">
+
+    <label>Description:</label>
+    <textarea id="productDesc" placeholder="Enter description"></textarea>
+
+    <label>Main Section:</label>
+    <select id="mainSection" onchange="updateSubCategories()">
+      <option value="collections">Collections</option>
+      <option value="raw">Raw Material</option>
+      <option value="home">Home Page</option>
+    </select>
+
+    <label>Subcategory:</label>
+    <select id="subCategory"></select>
+
+    <label>Sizes Available:</label>
+    <div>
+      <input type="checkbox" id="sizeS" value="S">S
+      <input type="checkbox" id="sizeM" value="M">M
+      <input type="checkbox" id="sizeL" value="L">L
+      <input type="checkbox" id="sizeFree" value="Free Size">Free Size
+    </div>
+
+    <label>Actual Price:</label>
+    <input type="number" id="actualPrice" placeholder="₹ Original Price">
+
+    <label>Offer Price:</label>
+    <input type="number" id="offerPrice" placeholder="₹ Offer Price">
+
+    <label>Product Images (up to 3):</label>
+    <input type="file" id="productImages" multiple accept="image/*">
+
+    <label>Payment Methods:</label>
+    <div>
+      <input type="checkbox" id="payGoogle" value="googlePay"> Google Pay
+      <input type="checkbox" id="payPaytm" value="paytm"> Paytm
+      <input type="checkbox" id="payCOD" value="cod"> Cash on Delivery
+    </div>
+
+    <div class="buttons">
+      <button onclick="previewProduct()">👁️ Preview</button>
+      <button onclick="addProduct()">✨ Add to Website</button>
+    </div>
+
+    <h3>Preview:</h3>
+    <div id="previewArea" class="preview-box"></div>
+  </div>
+
+  <!-- Orders Section -->
+  <div class="orders-section">
+    <h2>Customer Orders</h2>
+    <div class="filter-btns">
+      <button onclick="filterOrders('all')">All</button>
+      <button onclick="filterOrders('Google Pay')">Google Pay</button>
+      <button onclick="filterOrders('Paytm')">Paytm</button>
+      <button onclick="filterOrders('Cash on Delivery')">COD</button>
+    </div>
+    <div id="ordersContainer"></div>
+  </div>
+
+  <!-- Registered Customers Section -->
+  <div class="customers-section">
+    <h2>Registered Customers</h2>
+    <div id="customersContainer"></div>
+    <button onclick="exportCustomers()">📥 Export Customers</button>
+  </div>
+
+<script src="admin.js"></script>
+<script>
+  // Subcategory dynamic update
+  function updateSubCategories() {
+    const main = document.getElementById("mainSection").value;
+    const sub = document.getElementById("subCategory");
+    sub.innerHTML = "";
+
+    let options = [];
+    if(main === "collections") {
+      options = ["Western", "Traditional", "Party Wear", "Bridal Sets", "Combo", "Clearance Sale"];
+    } else if(main === "raw") {
+      options = ["Glitter", "Stones", "Polish", "Brushes", "Others"];
+    } else if(main === "home") {
+      options = ["Trending of the Week", "Most Sold", "New Collections"];
+    }
+
+    options.forEach(opt => {
+      const el = document.createElement("option");
+      el.value = opt.toLowerCase().replace(/\s/g, "_");
+      el.textContent = opt;
+      sub.appendChild(el);
+    });
+  }
+
+  updateSubCategories(); // initial subcategory render
+
+  // Functions for preview and adding products
+  function previewProduct() {
+    const name = document.getElementById("productName").value;
+    const desc = document.getElementById("productDesc").value;
+    const images = document.getElementById("productImages").files;
+
+    const previewArea = document.getElementById("previewArea");
+    previewArea.innerHTML = "";
+
+    Array.from(images).forEach(file => {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = document.createElement("img");
+        img.src = e.target.result;
+        previewArea.appendChild(img);
+      }
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function addProduct() {
+    const name = document.getElementById("productName").value.trim();
+    const desc = document.getElementById("productDesc").value.trim();
+    const mainSection = document.getElementById("mainSection").value;
+    const subCategory = document.getElementById("subCategory").value;
+    const sizes = [];
+    if(document.getElementById("sizeS").checked) sizes.push("S");
+    if(document.getElementById("sizeM").checked) sizes.push("M");
+    if(document.getElementById("sizeL").checked) sizes.push("L");
+    if(document.getElementById("sizeFree").checked) sizes.push("Free Size");
+    const actual = parseInt(document.getElementById("actualPrice").value);
+    const offer = parseInt(document.getElementById("offerPrice").value);
+
+    // Payment methods
+    const payments = {
+      googlePay: document.getElementById("payGoogle").checked,
+      paytm: document.getElementById("payPaytm").checked,
+      cod: document.getElementById("payCOD").checked
+    };
+
+    const images = document.getElementById("productImages").files;
+    const imagePaths = [];
+    Array.from(images).forEach(file => {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        imagePaths.push(e.target.result);
+        if(imagePaths.length === images.length) {
+          saveProduct({name, desc, mainSection, subCategory, sizes, actual, offer, images:imagePaths, payments});
+        }
+      }
+      reader.readAsDataURL(file);
+    });
+
+    if(images.length === 0) {
+      saveProduct({name, desc, mainSection, subCategory, sizes, actual, offer, images:[], payments});
+    }
+  }
+
+  function saveProduct(product) {
+    const allProducts = JSON.parse(localStorage.getItem("rebornProducts") || "[]");
+    allProducts.push(product);
+    localStorage.setItem("rebornProducts", JSON.stringify(allProducts));
+    alert("✅ Product added successfully!");
+    document.getElementById("previewArea").innerHTML = "";
+  }
+</script>
+
+</body>
+</html>
